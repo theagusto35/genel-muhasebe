@@ -41,7 +41,6 @@
     moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
     vol: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
     mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',
-    speak: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     book: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/>',
@@ -101,20 +100,6 @@
   };
   addEventListener("pointerdown", () => SND.unlock(), { once: true, passive: true });
   function updateSoundBtn() { const b = $("#soundBtn"); if (b) { b.innerHTML = ic(SND.on ? "vol" : "mute"); b.setAttribute("aria-label", SND.on ? "Sesleri kapat" : "Sesleri aç"); b.setAttribute("aria-pressed", String(SND.on)); } }
-  // Sesli okuma: tarayıcının Türkçe sesi varsa onu kullanır
-  const TTS = {
-    ok: "speechSynthesis" in window,
-    voice() { const vs = speechSynthesis.getVoices(); return vs.find((v) => /^tr/i.test(v.lang)) || null; },
-    speak(text) {
-      if (!this.ok) return toast("Bu tarayıcı sesli okumayı desteklemiyor.");
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(plain(text).replace(/\(−\)/g, "eksi").replace(/\//g, " bölü "));
-      u.lang = "tr-TR"; const v = this.voice(); if (v) u.voice = v; u.rate = 0.98;
-      speechSynthesis.speak(u);
-    },
-    stop() { if (this.ok) speechSynthesis.cancel(); },
-  };
-  if (TTS.ok) speechSynthesis.getVoices();
 
   /* ---------- şifre çözme ---------- */
   let VAULT = null, RAW = null;
@@ -220,7 +205,7 @@
   let TIMER = null;
   function route() {
     if (!C) return;
-    clearInterval(TIMER); TIMER = null; TTS.stop(); $$(".sheet-ov").forEach((o) => o.remove());
+    clearInterval(TIMER); TIMER = null; $$(".sheet-ov").forEach((o) => o.remove());
     const [r, a, b] = (location.hash.slice(1) || "home").split("/");
     hidePop(); scrollTo(0, 0);
     const map = {
@@ -306,7 +291,7 @@
       <div class="face back"><div class="head"><span>Cevap</span><span>${c.day ? "Gün " + c.day : ""}</span></div><div class="a">${c.noTerms ? c.a : markTerms(c.a)}</div>${c.e ? `<div class="e">${markTerms(c.e)}</div>` : ""}</div>
     </div>`;
   function renderCard() {
-    const box = $("#study"), s = SESSION; TTS.stop();
+    const box = $("#study"), s = SESSION;
     if (s.i >= s.deck.length) {
       if (s.deck.length) SND.play("finish");
       box.innerHTML = `<div class="panel done-box"><div class="ill">${ILL.trophy}</div><b class="big">${s.ok}</b><p>kartı bildiniz${s.again ? `, ${s.again} kez tekrar istediniz` : ""}.</p>
@@ -320,14 +305,13 @@
       <div class="bar" style="--c:${d.c};margin-bottom:14px"><i style="width:${(s.i / s.deck.length) * 100}%"></i></div>
       <div class="fc" id="fc" style="--c:${d.c}" tabindex="0" role="button" aria-label="Kart. Çevirmek için dokunun; sağa kaydırma biliyorum, sola kaydırma tekrar.">${cardFaces(c)}</div>
       <div class="actions"><button class="btn again" id="bAgain">Tekrar</button><button class="btn know" id="bKnow">Biliyorum</button></div>
-      <div class="card-tools"><span class="kbd-hint">Sağa kaydır: biliyorum · sola kaydır: tekrar</span><button class="btn ghost sm" id="bSpeak">${ic("speak")} Sesli oku</button></div>
+      <p class="kbd-hint">Sağa kaydır: biliyorum · sola kaydır: tekrar</p>
       <div class="src">${ic("book")}<div><b>${esc(c.src.name)}</b><br>${esc(c.src.part)}${c.src.refs.length ? ` · ${c.src.refs.map(esc).join(", ")}` : ""}</div></div>
       ${terms.length ? `<div class="terms"><h3>Bu karttaki terimler</h3><dl>${terms.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>` : ""}`;
     const fc = $("#fc"); sizeCard(fc);
     const decide = (dir) => fly(fc, dir, () => answer(c, dir > 0));
     attachSwipe(fc, { decide, flip: () => { fc.classList.toggle("flipped"); SND.play("flip"); } });
     $("#bAgain").onclick = () => decide(-1); $("#bKnow").onclick = () => decide(1);
-    $("#bSpeak").onclick = () => TTS.speak(fc.classList.contains("flipped") ? c.a + ". " + c.e : c.q);
   }
   function sizeCard(fc, min) {
     const h = Math.max($(".front", fc).scrollHeight, $(".back", fc).scrollHeight, min ?? (innerWidth <= 600 ? 300 : 340));
@@ -449,13 +433,12 @@
       $$(".opt").forEach((x, k) => { x.disabled = true; if (k === q.a) x.classList.add("right"); else if (k === j) x.classList.add("wrong"); });
       const ok = j === q.a; if (sound) { SND.play(ok ? "right" : "wrong"); navigator.vibrate?.(ok ? 10 : [10, 50, 10]); }
       $("#fb").innerHTML = `<div class="feedback ${ok ? "ok" : "bad"}" role="status">
-          <div class="fb-head"><b>${ok ? "Doğru cevap" : "Yanlış cevap"}</b><button class="btn ghost sm" id="fbSpeak">${ic("speak")} Dinle</button></div>
+          <div class="fb-head"><b>${ok ? "Doğru cevap" : "Yanlış cevap"}</b></div>
           ${ok ? "" : `<div class="fb-row your"><span class="k">${L[j]}</span><div><small>Sizin cevabınız</small>${markTerms(q.o[j])}</div></div>`}
           <div class="fb-row corr"><span class="k">${L[q.a]}</span><div><small>Doğru cevap</small>${markTerms(q.o[q.a])}</div></div>
           <div class="fb-exp"><small>Açıklama</small><p>${markTerms(q.e)}</p></div></div>
         <button class="btn primary block lg" id="next">${idx + 1 < total ? "Sonraki soru" : "Sonuçları gör"} ${ic("arrow")}</button>`;
-      $("#fbSpeak").onclick = () => TTS.speak(`Doğru cevap ${L[q.a]}: ${q.o[q.a]}. ${q.e}`);
-      $("#next").onclick = () => { TTS.stop(); onNext(); }; if (sound) $("#fb").scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "nearest" });
+      $("#next").onclick = onNext; if (sound) $("#fb").scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "nearest" });
     };
     if (chosen != null) reveal(chosen, false);
     else $$(".opt").forEach((b) => (b.onclick = () => { const j = +b.dataset.j; onPick(j); reveal(j, true); }));
@@ -648,7 +631,7 @@
     { t: "Kartı kendiniz deneyin", p: "Karta <b>dokunup</b> çevirin. Biliyorsanız <b>sağa</b>, yeniden görmek istiyorsanız <b>sola</b> kaydırın.", practice: true },
     { t: "Kartlar kendini tekrar eder", p: "Bildiğiniz kart bir üst kutuya geçer ve daha seyrek gelir: 1, 2, 4, 7, 15 gün. 3. kutuya ulaşan kart <b>öğrenildi</b> sayılır. Bilemediğiniz kart 3 kart sonra yeniden sorulur.", ill: "boxes" },
     { t: "Üç test modu", p: "<b>Deneme</b> her sorudan sonra açıklama gösterir, <b>maraton</b> kaldığınız yerden devam eder, <b>gerçek sınav</b> süre tutar. Her testin sonunda puanınızı, ders ders sonucunuzu ve yanlışlarınızı görürsünüz.", ill: "modes" },
-    { t: "Ses ve gezinme", p: "Bölümler arasında alttaki menüyle geçin. Kartları <b>Sesli oku</b> düğmesiyle dinleyebilirsiniz. Bu turu Bilgi sekmesinden yeniden açabilirsiniz.", ill: "nav", sound: true },
+    { t: "Ses ve gezinme", p: "Bölümler arasında alttaki menüyle geçin. Kart, doğru-yanlış ve sınav seslerini aşağıdan açıp kapatabilirsiniz. Bu turu Bilgi sekmesinden yeniden açabilirsiniz.", ill: "nav", sound: true },
   ];
   function showTour(step = 0) {
     let ov = $("#tour"); if (!ov) { ov = document.createElement("div"); ov.id = "tour"; ov.className = "tour-ov"; document.body.appendChild(ov); }
