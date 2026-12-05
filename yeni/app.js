@@ -448,9 +448,14 @@
     const reveal = (j, sound) => {
       $$(".opt").forEach((x, k) => { x.disabled = true; if (k === q.a) x.classList.add("right"); else if (k === j) x.classList.add("wrong"); });
       const ok = j === q.a; if (sound) { SND.play(ok ? "right" : "wrong"); navigator.vibrate?.(ok ? 10 : [10, 50, 10]); }
-      $("#fb").innerHTML = `<div class="feedback ${ok ? "ok" : "bad"}"><b>${ok ? "Doğru" : `Yanlış · doğru cevap ${L[q.a]}`}</b><p>${markTerms(q.e)}</p></div>
+      $("#fb").innerHTML = `<div class="feedback ${ok ? "ok" : "bad"}" role="status">
+          <div class="fb-head"><b>${ok ? "Doğru cevap" : "Yanlış cevap"}</b><button class="btn ghost sm" id="fbSpeak">${ic("speak")} Dinle</button></div>
+          ${ok ? "" : `<div class="fb-row your"><span class="k">${L[j]}</span><div><small>Sizin cevabınız</small>${markTerms(q.o[j])}</div></div>`}
+          <div class="fb-row corr"><span class="k">${L[q.a]}</span><div><small>Doğru cevap</small>${markTerms(q.o[q.a])}</div></div>
+          <div class="fb-exp"><small>Açıklama</small><p>${markTerms(q.e)}</p></div></div>
         <button class="btn primary block lg" id="next">${idx + 1 < total ? "Sonraki soru" : "Sonuçları gör"} ${ic("arrow")}</button>`;
-      $("#next").onclick = onNext; if (sound) $("#next").scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "nearest" });
+      $("#fbSpeak").onclick = () => TTS.speak(`Doğru cevap ${L[q.a]}: ${q.o[q.a]}. ${q.e}`);
+      $("#next").onclick = () => { TTS.stop(); onNext(); }; if (sound) $("#fb").scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "nearest" });
     };
     if (chosen != null) reveal(chosen, false);
     else $$(".opt").forEach((b) => (b.onclick = () => { const j = +b.dataset.j; onPick(j); reveal(j, true); }));
