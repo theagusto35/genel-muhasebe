@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1E2125">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Muhasebe">
+<title>Genel Muhasebe · 30 Günlük Maraton</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="lock" class="lock hidden">
+  <div class="lock-card">
+    <div class="lock-mark">GM</div>
+    <h1>Genel Muhasebe</h1>
+    <p class="muted">30 Günlük Maraton</p>
+    <form id="lockForm" autocomplete="off">
+      <label for="pw" class="sr">Şifre</label>
+      <input id="pw" type="password" inputmode="text" placeholder="Şifre" autocomplete="current-password" required>
+      <label class="check"><input id="remember" type="checkbox" checked> Bu cihazda hatırla</label>
+      <button id="unlockBtn" type="submit" class="btn primary block">Giriş</button>
+      <p id="lockErr" class="err" role="alert"></p>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="topbar">
+    <button id="backBtn" class="icon-btn hidden" aria-label="Geri">‹</button>
+    <h1 id="title">Genel Muhasebe</h1>
+    <button id="themeBtn" class="icon-btn" aria-label="Tema değiştir">◐</button>
+  </header>
+  <main id="view"></main>
+  <nav class="tabbar">
+    <button data-tab="home" class="tab active"><span>◉</span>Bugün</button>
+    <button data-tab="plan" class="tab"><span>▦</span>Takvim</button>
+    <button data-tab="cards" class="tab"><span>❐</span>Kartlar</button>
+    <button data-tab="tests" class="tab"><span>✎</span>Testler</button>
+    <button data-tab="more" class="tab"><span>≡</span>Daha fazla</button>
+  </nav>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
